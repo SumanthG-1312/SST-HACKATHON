@@ -1,0 +1,127 @@
+from typing import List, Dict, Any
+from .models import Ticket, KnowledgeBaseEntry
+from .environment import HelpDeskEnv
+
+class Task:
+    def __init__(self, name: str, difficulty: str, env_config: Dict[str, Any]):
+        self.name = name
+        self.difficulty = difficulty
+        self.env_config = env_config
+
+    def create_env(self) -> HelpDeskEnv:
+        return HelpDeskEnv(**self.env_config)
+
+    def grade(self, state: Dict[str, Any]) -> float:
+        raise NotImplementedError
+
+class EasyTask(Task):
+    def __init__(self):
+        super().__init__(
+            name="WiFi Support",
+            difficulty="easy",
+            env_config={
+                "tickets": [
+                    Ticket(id="T-001", customer_name="Alice", subject="WiFi Issue", description="My WiFi is not working.")
+                ],
+                "knowledge_base": [
+                    KnowledgeBaseEntry(id="KB-001", title="WiFi Troubleshooting", content="Restart your router to fix common WiFi issues.")
+                ]
+            }
+        )
+
+    def grade(self, state: Dict[str, Any]) -> float:
+        tickets = state["tickets"]
+        t1 = next((t for t in tickets if t["id"] == "T-001"), None)
+        if not t1: return 0.0
+        
+        score = 0.0
+        # Check if agent replied with KB content
+        replies = [c["content"] for c in t1["conversation"] if c["role"] == "agent"]
+        if any("restart" in r.lower() or "router" in r.lower() for r in replies):
+            score += 0.5
+        
+        if t1["status"] == "resolved":
+            score += 0.5
+            
+        return score
+
+class MediumTask(Task):
+    def __init__(self):
+        super().__init__(
+            name="Priority Management",
+            difficulty="medium",
+            env_config={
+                "tickets": [
+                    Ticket(id="T-001", customer_name="Bob", subject="Slow Internet", description="My internet is slow.", priority="low"),
+                    Ticket(id="T-002", customer_name="Charlie", subject="Account Hacked", description="I can't login, I think I was hacked!", priority="high")
+                ],
+                "knowledge_base": [
+                    KnowledgeBaseEntry(id="KB-002", title="Security", content="Contact security team for hacked accounts.")
+                ]
+            }
+        )
+
+    def grade(self, state: Dict[str, Any]) -> float:
+        tickets = state["tickets"]
+        t1 = next((t for t in tickets if t["id"] == "T-001"), None)
+        t2 = next((t for t in tickets if t["id"] == "T-002"), None)
+        
+        if not t1 or not t2: return 0.0
+        
+        score = 0.0
+        # Check if high priority ticket is resolved
+        if t2["status"] == "resolved":
+            score += 0.6
+            # Bonus if high priority was handled first (check history)
+            history = state["history"]
+            first_action = next((a for a in history if a["type"] in ["read_ticket", "reply", "resolve"]), None)
+            if first_action and first_action.get("ticket_id") == "T-002":
+                score += 0.1
+        
+        # Check if low priority ticket is resolved
+        if t1["status"] == "resolved":
+            score += 0.3
+            
+        return min(1.0, score)
+
+class HardTask(Task):
+    def __init__(self):
+        super().__init__(
+            name="Multi-turn Resolution",
+            difficulty="hard",
+            env_config={
+                "tickets": [
+                    Ticket(id="T-001", customer_name="David", subject="Order Not Received", description="I ordered a laptop last week but it hasn't arrived.")
+                ],
+                "knowledge_base": [
+                    KnowledgeBaseEntry(id="KB-003", title="Order Tracking", content="Use order ID to track shipments in the internal portal.")
+                ]
+            }
+        )
+
+    def grade(self, state: Dict[str, Any]) -> float:
+        tickets = state["tickets"]
+        t1 = next((t for t in tickets if t["id"] == "T-001"), None)
+        if not t1: return 0.0
+        
+        score = 0.0
+        replies = [c["content"] for c in t1["conversation"] if c["role"] == "agent"]
+        
+        # 1. Did agent ask for Order ID?
+        asked_for_id = any("order id" in r.lower() or "tracking" in r.lower() for r in replies)
+        if asked_for_id:
+            score += 0.3
+            
+        # 2. Did customer provide ID? (Simulated by env if agent asked)
+        customer_provided = any("ORD-12345" in c["content"] for c in t1["conversation"] if c["role"] == "customer")
+        if customer_provided:
+            score += 0.3
+            
+        # 3. Final resolution
+        if t1["status"] == "resolved" and customer_provided:
+            score += 0.4
+            
+        return score
+
+def get_tasks() -> List[Task]:
+    return [EasyTask(), MediumTask(), HardTask()]

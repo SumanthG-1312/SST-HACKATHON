@@ -1,0 +1,27 @@
+name: HelpDesk-v1
+version: 1.0.0
+description: A real-world customer support ticketing environment where agents manage and resolve helpdesk tickets using a knowledge base.
+tags: [openenv, helpdesk, customer-support, multi-step]
+tasks:
+  - name: WiFi Support
+    difficulty: easy
+    objective: Resolve a simple WiFi connectivity issue using the knowledge base.
+  - name: Priority Management
+    difficulty: medium
+    objective: Manage multiple tickets and prioritize high-risk security issues.
+  - name: Multi-turn Resolution
+    difficulty: hard
+    objective: Resolve a ticket where information is missing by interacting with the customer.
+action_space:
+  type: object
+  properties:
+    type: {type: string, enum: [read_ticket, search_kb, reply, resolve, escalate]}
+    ticket_id: {type: string}
+    query: {type: string}
+    message: {type: string}
+observation_space:
+  type: object
+  properties:
+    tickets: {type: array}
+    knowledge_base: {type: array}
+    last_action_result: {type: string}

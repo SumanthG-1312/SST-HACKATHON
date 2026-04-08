@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+# Standard ignore list
+.pytest_cache/
+.DS_Store
+.env
+venv/
+.venv
+dist/
+build/
+*.egg-info/
