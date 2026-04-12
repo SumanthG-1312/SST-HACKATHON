@@ -32,18 +32,21 @@ class EasyTask(Task):
     def grade(self, state: Dict[str, Any]) -> float:
         tickets = state["tickets"]
         t1 = next((t for t in tickets if t["id"] == "T-001"), None)
-        if not t1: return 0.0
-        
-        score = 0.0
+        if not t1:
+            return 0.05
+
+        raw = 0.0
         # Check if agent replied with KB content
         replies = [c["content"] for c in t1["conversation"] if c["role"] == "agent"]
         if any("restart" in r.lower() or "router" in r.lower() for r in replies):
-            score += 0.5
-        
+            raw += 0.5
+
         if t1["status"] == "resolved":
-            score += 0.5
-            
-        return score
+            raw += 0.5
+
+        # Map [0, 1] -> (0, 1) strictly: 0.05 + ratio * 0.9
+        score = 0.05 + (raw * 0.9)
+        return max(0.01, min(0.99, score))
 
 class MediumTask(Task):
     def __init__(self):
@@ -65,24 +68,27 @@ class MediumTask(Task):
         tickets = state["tickets"]
         t1 = next((t for t in tickets if t["id"] == "T-001"), None)
         t2 = next((t for t in tickets if t["id"] == "T-002"), None)
-        
-        if not t1 or not t2: return 0.0
-        
-        score = 0.0
+
+        if not t1 or not t2:
+            return 0.05
+
+        raw = 0.0
         # Check if high priority ticket is resolved
         if t2["status"] == "resolved":
-            score += 0.6
-            # Bonus if high priority was handled first (check history)
+            raw += 0.6
+            # Bonus if high priority was handled first
             history = state["history"]
             first_action = next((a for a in history if a["type"] in ["read_ticket", "reply", "resolve"]), None)
             if first_action and first_action.get("ticket_id") == "T-002":
-                score += 0.1
-        
+                raw += 0.1
+
         # Check if low priority ticket is resolved
         if t1["status"] == "resolved":
-            score += 0.3
-            
-        return min(1.0, score)
+            raw += 0.3
+
+        # Map [0, 1] -> (0, 1) strictly: 0.05 + ratio * 0.9
+        score = 0.05 + (min(raw, 1.0) * 0.9)
+        return max(0.01, min(0.99, score))
 
 class HardTask(Task):
     def __init__(self):
@@ -103,31 +109,34 @@ class HardTask(Task):
     def grade(self, state: Dict[str, Any]) -> float:
         tickets = state["tickets"]
         t1 = next((t for t in tickets if t["id"] == "T-001"), None)
-        if not t1: return 0.0
-        
-        score = 0.0
+        if not t1:
+            return 0.05
+
+        raw = 0.0
         replies = [c["content"].lower() for c in t1["conversation"] if c["role"] == "agent"]
-        
+
         # 1. Did agent ask for Order ID?
         asked_for_id = any("order id" in r or "id number" in r or "tracking id" in r for r in replies)
         if asked_for_id:
-            score += 0.2
-            
+            raw += 0.2
+
         # 2. Did customer provide ID?
         customer_provided = any("ORD-12345" in c["content"] for c in t1["conversation"] if c["role"] == "customer")
         if customer_provided:
-            score += 0.2
-            
+            raw += 0.2
+
         # 3. Did agent mention the specific delay status (snowfall/delayed)?
         mentioned_status = any("snow" in r or "delayed" in r or "april 20" in r for r in replies)
         if mentioned_status:
-            score += 0.4
-            
+            raw += 0.4
+
         # 4. Final resolution
         if t1["status"] == "resolved" and mentioned_status:
-            score += 0.2
-            
-        return score
+            raw += 0.2
+
+        # Map [0, 1] -> (0, 1) strictly: 0.05 + ratio * 0.9
+        score = 0.05 + (min(raw, 1.0) * 0.9)
+        return max(0.01, min(0.99, score))
 
 def get_tasks() -> List[Task]:
     return [EasyTask(), MediumTask(), HardTask()]

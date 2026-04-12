@@ -18,7 +18,7 @@ API_KEY = os.getenv("HF_TOKEN") or os.getenv("OPENAI_API_KEY")
 
 # Configuration Constants
 MAX_STEPS = 10
-SUCCESS_SCORE_THRESHOLD = 0.8
+SUCCESS_SCORE_THRESHOLD = 0.7
 
 # ── Logging Helpers (STRICT FORMAT) ──────────────────────────────────────────
 
