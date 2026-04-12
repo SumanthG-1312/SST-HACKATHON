@@ -14,4 +14,4 @@ ENV PYTHONUNBUFFERED=1
 EXPOSE 7860
 
 # The command to run when the container starts
-CMD ["streamlit", "run", "app.py", "--server.port", "7860", "--server.address", "0.0.0.0"]
+CMD ["python", "main.py"]

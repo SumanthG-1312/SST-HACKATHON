@@ -3,9 +3,10 @@ title: HelpDesk-v1 OpenEnv
 emoji: 🎫
 colorFrom: blue
 colorTo: indigo
-sdk: streamlit
-app_file: app.py
+sdk: docker
 pinned: false
+tags:
+  - openenv
 ---
 
 # HelpDesk-v1 OpenEnv Environment
@@ -54,10 +55,17 @@ The observation includes:
    ```bash
    pip install -r requirements.txt
    ```
-2. Run the baseline agent (requires `OPENAI_API_KEY`):
+### Inference Baseline
+The mandatory inference script `inference.py` follows the hackathon requirements for logging and environment variables:
+1. Set environment variables:
    ```bash
-   export OPENAI_API_KEY="your-key"
-   python baseline.py
+   export API_BASE_URL="https://api.openai.com/v1"
+   export MODEL_NAME="gpt-4o"
+   export HF_TOKEN="your-key"
+   ```
+2. Run the inference baseline:
+   ```bash
+   python inference.py
    ```
 
 ### API (FastAPI)
