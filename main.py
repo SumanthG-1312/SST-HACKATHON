@@ -21,8 +21,14 @@ state_store = GlobalState()
 def read_root():
     return {"message": "Welcome to HelpDesk-v1 OpenEnv Environment", "tasks": list(state_store.tasks.keys())}
 
+class ResetRequest(BaseModel):
+    task_name: Optional[str] = None
+
 @app.post("/reset")
-def reset(task_name: str):
+def reset(req: Optional[ResetRequest] = None):
+    # Choose default task if none is provided in the body
+    task_name = req.task_name if req and req.task_name else list(state_store.tasks.keys())[0]
+    
     if task_name not in state_store.tasks:
         raise HTTPException(status_code=404, detail="Task not found")
     
