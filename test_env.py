@@ -44,7 +44,26 @@ def test_hard_task():
     print(f"Hard Task Score: {score}")
     assert score == 1.0
 
+def test_medium_task():
+    tasks = get_tasks()
+    medium = tasks[1]
+    env = medium.create_env()
+    env.reset()
+    
+    # Charlie's ticket (T-002) is high priority
+    # Handle T-002 first for bonus
+    env.step(Action(type="read_ticket", ticket_id="T-002"))
+    env.step(Action(type="resolve", ticket_id="T-002"))
+    
+    # Handle T-001 (low priority)
+    env.step(Action(type="resolve", ticket_id="T-001"))
+    
+    score = medium.grade(env.state())
+    print(f"Medium Task Score: {score}")
+    assert score == 1.0
+
 if __name__ == "__main__":
     test_easy_task()
+    test_medium_task()
     test_hard_task()
     print("Tests passed!")

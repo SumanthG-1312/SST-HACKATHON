@@ -1,3 +1,13 @@
+---
+title: HelpDesk-v1 OpenEnv
+emoji: 🎫
+colorFrom: blue
+colorTo: indigo
+sdk: streamlit
+app_file: app.py
+pinned: false
+---
+
 # HelpDesk-v1 OpenEnv Environment
 
 HelpDesk-v1 is a real-world simulation environment for AI agents designed to model customer support ticketing workflows. It follows the OpenEnv specification and provides a platform for training and evaluating agents on tasks like information retrieval, prioritization, and multi-turn customer interaction.

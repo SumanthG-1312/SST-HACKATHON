@@ -111,11 +111,28 @@ class HelpDeskEnv:
 
     def _simulate_customer_reply(self, ticket: Ticket, agent_message: str):
         """Simulates customer response for specific task scenarios."""
+        msg_lower = agent_message.lower()
+        
         # Scenario for Hard task: Missing Order ID
         if "order" in ticket.description.lower() and "order id" not in ticket.description.lower():
-            if any(phrase in agent_message.lower() for phrase in ["order id", "id number", "tracking id"]):
-                ticket.conversation.append({"role": "customer", "content": "My order ID is ORD-12345. Please check."})
-                ticket.status = "open"
+            if any(phrase in msg_lower for phrase in ["order id", "id number", "tracking id"]):
+                if not any("ORD-12345" in c["content"] for c in ticket.conversation):
+                    ticket.conversation.append({"role": "customer", "content": "My order ID is ORD-12345. Please check."})
+                    ticket.status = "open"
+                    return
+
+        # Scenario for "Hacked Account" (Medium task)
+        if "hacked" in ticket.description.lower() or "login" in ticket.description.lower():
+            if "security" in msg_lower or "team" in msg_lower:
+                if not any("security team" in c["content"] for c in ticket.conversation):
+                    ticket.conversation.append({"role": "customer", "content": "Thank you for escalating to the security team. I am very worried about my data."})
+                    return
+
+        # Generic polite responses
+        if any(word in msg_lower for word in ["hello", "hi", "greetings"]):
+            ticket.conversation.append({"role": "customer", "content": "Hello! I hope you can help me with my issue."})
+        elif "thank" in msg_lower:
+            ticket.conversation.append({"role": "customer", "content": "You're welcome! Thanks for the help."})
 
     def _get_observation(self, last_action_result: str) -> Observation:
         # Hide internal details if necessary, but for now return all visible state

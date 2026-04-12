@@ -5,4 +5,4 @@ docker
 pytest
 fastapi
 uvicorn
-streamlit
+streamlit>=1.24.0
